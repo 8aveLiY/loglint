@@ -3,7 +3,6 @@ package analyzer
 import (
 	"github.com/8aveLiY/loglint/internal/logcall"
 	"github.com/8aveLiY/loglint/internal/rules"
-
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )
@@ -11,13 +10,15 @@ import (
 // Analyzer - точка входа для go/analysis и golangci-lint
 var Analyzer = &analysis.Analyzer{
 	Name:     "loglint",
-	Doc:      "checks log msg for style and security issues",
+	Doc:      "checks log messages for style and security issues",
 	Run:      run,
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 }
 
 func run(pass *analysis.Pass) (interface{}, error) {
-	activeRules := []rules.Rule{}
+	activeRules := []rules.Rule{
+		rules.LowercaseRule{},
+	}
 
 	for _, file := range pass.Files {
 		calls := logcall.Extract(file)
@@ -30,5 +31,6 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			}
 		}
 	}
+
 	return nil, nil
 }
