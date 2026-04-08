@@ -20,6 +20,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 		rules.LowercaseRule{},
 		rules.EnglishRule{},
 		rules.SpecCharsRule{},
+		rules.SensitiveRule{},
 	}
 
 	for _, file := range pass.Files {

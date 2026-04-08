@@ -7,9 +7,11 @@ import (
 
 // Call представляет найденный вызов логгера
 type Call struct {
-	Pos     token.Pos
-	MsgLit  string
-	MsgNode *ast.BasicLit
+	Pos      token.Pos
+	MsgLit   string
+	MsgNode  *ast.BasicLit
+	IsConcat bool
+	RawExpr  ast.Expr
 }
 
 // loggerMethods - методы, которые мы считаем лог-вызовами
@@ -53,26 +55,55 @@ func Extract(file *ast.File) []Call {
 			return true
 		}
 
-		lit, ok := callExpr.Args[0].(*ast.BasicLit)
-		if !ok || lit.Kind != token.STRING {
-			return true
+		firstArg := callExpr.Args[0]
+
+		switch arg := firstArg.(type) {
+		case *ast.BasicLit:
+			if arg.Kind != token.STRING {
+				return true
+			}
+			msg := stripQuotes(arg.Value)
+			calls = append(calls, Call{
+				Pos:      arg.Pos(),
+				MsgLit:   msg,
+				MsgNode:  arg,
+				IsConcat: false,
+				RawExpr:  arg,
+			})
+
+		case *ast.BinaryExpr:
+			msg := extractStringParts(arg)
+			calls = append(calls, Call{
+				Pos:      arg.Pos(),
+				MsgLit:   msg,
+				IsConcat: true,
+				RawExpr:  arg,
+			})
 		}
-
-		// Убираем кавычки из строки
-		msg := lit.Value
-		if len(msg) < 2 {
-			return true
-		}
-		msg = msg[1 : len(msg)-1] // убираем " с обоих концов
-
-		calls = append(calls, Call{
-			Pos:     lit.Pos(),
-			MsgLit:  msg,
-			MsgNode: lit,
-		})
-
 		return true
 	})
 
 	return calls
+}
+
+// extractStringParts рекурсивно собирает все строковые литералы из бинарного выражения конкатенации
+func extractStringParts(expr ast.Expr) string {
+	switch e := expr.(type) {
+	case *ast.BasicLit:
+		if e.Kind == token.STRING {
+			return stripQuotes(e.Value)
+		}
+	case *ast.BinaryExpr:
+		return extractStringParts(e.X) + extractStringParts(e.Y)
+	}
+	// Если это переменная или что-то другое - возвращаем пустую строку
+	// но сам факт конкатенации уже записан в IsConcat
+	return ""
+}
+
+func stripQuotes(s string) string {
+	if len(s) < 2 {
+		return s
+	}
+	return s[1 : len(s)-1]
 }

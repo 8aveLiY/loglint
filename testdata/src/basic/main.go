@@ -32,4 +32,15 @@ func main() {
 
 	slog.Info("server started") // +
 
+	slog.Info("user password: admin123") // -
+
+	apiKey := "secret"
+	slog.Debug("api_key=" + apiKey) // -
+
+	token := "abc"
+	slog.Info("token: " + token) // -
+
+	slog.Info("user authenticated succesfully") // +
+
+	slog.Info("token validated") // +
 }
