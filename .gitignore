@@ -1,0 +1,8 @@
+*.exe
+*.test
+*.out
+bin/
+dist/
+vendor/
+.idea/
+.vscode/
