@@ -19,6 +19,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 	activeRules := []rules.Rule{
 		rules.LowercaseRule{},
 		rules.EnglishRule{},
+		rules.SpecCharsRule{},
 	}
 
 	for _, file := range pass.Files {

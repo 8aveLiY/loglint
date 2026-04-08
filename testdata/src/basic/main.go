@@ -18,4 +18,18 @@ func main() {
 	slog.Warn("server запущен") // -
 
 	slog.Info("server started") // +
+
+	// Special chars
+	slog.Info("server started!") // -
+
+	slog.Warn("something went wrong...") // -
+
+	slog.Error("connection failed:") // -
+
+	slog.Info("server started 🚀") // -
+
+	slog.Warn("warning: \nsomething happened") // -
+
+	slog.Info("server started") // +
+
 }
