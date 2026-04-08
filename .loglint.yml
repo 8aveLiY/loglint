@@ -1,0 +1,13 @@
+rules:
+  lowercase:
+    enabled: true
+  english:
+    enabled: true
+  specchars:
+    enabled: true
+  sensitive:
+    enabled: true
+    extra_keywords:
+      - "internal_id"
+      - "user_id"
+      - "phone"

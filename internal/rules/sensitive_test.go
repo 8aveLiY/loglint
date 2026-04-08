@@ -9,8 +9,8 @@ import (
 )
 
 func TestSensitiveRule(t *testing.T) {
-	rule := rules.SensitiveRule{}
-
+	rule := rules.NewSensitiveRule(nil)
+	
 	tests := []struct {
 		name     string
 		msg      string

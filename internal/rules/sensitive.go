@@ -27,32 +27,42 @@ var sensitiveKeywords = []string{
 }
 
 // SensitiveRule проверяет наличие чувствительных данных в лог-сообщениях
-type SensitiveRule struct{}
+type SensitiveRule struct {
+	keywords []string
+}
+
+// NewSensitiveRule создаёт правило с базовыми + кастомными keywords
+func NewSensitiveRule(extraKeywords []string) SensitiveRule {
+	kw := make([]string, len(sensitiveKeywords))
+	copy(kw, sensitiveKeywords)
+	kw = append(kw, extraKeywords...)
+	return SensitiveRule{keywords: kw}
+}
 
 func (r SensitiveRule) Check(call logcall.Call) (analysis.Diagnostic, bool) {
 	// Случай 1: конкатенация - это почти всегда плохо
 	// "token: " + tokenVar, т е строка содержит "token" + переменная рядом
 	if call.IsConcat {
-		keyword := findSensitiveKeyword(call.MsgLit)
+		keyword := r.findKeyword(call.MsgLit)
 		if keyword != "" {
 			return analysis.Diagnostic{
 				Pos:     call.Pos,
-				Message: "log message contains sensitive keyword \"" + keyword + "\" and appends a variable - possible data leak",
+				Message: "log message contains sensitive keyword \"" + keyword + "\" and appends a variable — possible data leak",
 			}, true
 		}
 	}
 	// Случай 2: ключевое слово прямо в строке
 	lower := strings.ToLower(call.MsgLit)
-	for _, keyword := range sensitiveKeywords {
-		idx := strings.Index(lower, keyword)
+	for _, kw := range r.keywords {
+		idx := strings.Index(lower, kw)
 		if idx == -1 {
 			continue
 		}
-		rest := strings.TrimSpace(lower[idx+len(keyword):])
+		rest := strings.TrimSpace(lower[idx+len(kw):])
 		if strings.HasPrefix(rest, ":") || strings.HasPrefix(rest, "=") {
 			return analysis.Diagnostic{
 				Pos:     call.Pos,
-				Message: "log message contains sensitive keyword \"" + keyword + "\" followed by a value",
+				Message: "log message contains sensitive keyword \"" + kw + "\" followed by a value",
 			}, true
 		}
 	}
@@ -70,11 +80,11 @@ func (r SensitiveRule) Check(call logcall.Call) (analysis.Diagnostic, bool) {
 }
 
 // findSensitiveKeyword возвращает первое найденное чувствительное слово
-func findSensitiveKeyword(msg string) string {
+func (r SensitiveRule) findKeyword(msg string) string {
 	lower := strings.ToLower(msg)
-	for _, keyword := range sensitiveKeywords {
-		if strings.Contains(lower, keyword) {
-			return keyword
+	for _, kw := range r.keywords {
+		if strings.Contains(lower, kw) {
+			return kw
 		}
 	}
 	return ""

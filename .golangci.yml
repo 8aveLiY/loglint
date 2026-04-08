@@ -1,0 +1,17 @@
+run:
+  timeout: 5m
+
+linters:
+  disable-all: true
+  enable:
+    - loglint
+
+linters-settings:
+  custom:
+    loglint:
+      path: bin/loglint.so
+      description: Linter for log message style and security
+      original-url: github.com/8aveLiY/loglint
+
+issues:
+  exclude-use-default: false
