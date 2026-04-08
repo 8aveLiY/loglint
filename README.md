@@ -1,15 +1,16 @@
 # loglint
 
-A Go linter for validating log messages style and security.
+A Go linter for validating log messages style and security.  
+Compatible with `golangci-lint` and `go vet`.
 
 ## Rules
 
-| Rule | Description | Example (bad) | Example (good) |
-|------|-------------|---------------|----------------|
-| `lowercase` | Message must start with lowercase letter | `"Starting server"` | `"starting server"` |
-| `english` | Message must be in English only | `"запуск сервера"` | `"starting server"` |
-| `specchars` | No special chars or emoji | `"started!"` | `"started"` |
-| `sensitive` | No sensitive data | `"token: " + t` | `"token validated"` |
+| Rule         | Description                          | Example (bad)        | Example (good)      |
+|--------------|--------------------------------------|----------------------|---------------------|
+| `lowercase`  | Message must start with lowercase    | `"Starting server"`  | `"starting server"` |
+| `english`    | Message must be in English only      | `"запуск сервера"`   | `"starting server"` |
+| `specchars`  | No special chars or emoji            | `"started! 🚀"`      | `"started"`         |
+| `sensitive`  | No sensitive data leaks              | `"token: " + t`      | `"token validated"` |
 
 ## Supported loggers
 
@@ -50,6 +51,28 @@ linters-settings:
 golangci-lint run --enable loglint
 ```
 
+## Configuration
+
+Create `.loglint.yml` in your project root:
+
+```yaml
+rules:
+  lowercase:
+    enabled: true
+  english:
+    enabled: true
+  specchars:
+    enabled: true
+  sensitive:
+    enabled: true
+    extra_keywords:
+      - "internal_id"
+      - "phone"
+      - "user_id"
+```
+
+If `.loglint.yml` is not found, all rules are enabled by default.
+
 ## Development
 
 ```bash
@@ -59,6 +82,9 @@ make test
 # Build standalone binary
 make build
 
+# Build golangci-lint plugin (.so)
+make plugin
+
 # Run linter on this project
 make lint
 ```
@@ -67,11 +93,24 @@ make lint
 
 ```
 loglint/
-├── cmd/loglint/      # standalone entry point
+├── cmd/loglint/          # standalone entry point (go vet)
 ├── internal/
-│   ├── analyzer/     # core analysis.Analyzer
-│   ├── logcall/      # AST-based log call detector
-│   └── rules/        # individual rules
-├── plugin/           # golangci-lint plugin entry point
-└── testdata/         # test fixtures
+│   ├── analyzer/         # core analysis.Analyzer
+│   ├── config/           # yaml config loader
+│   ├── logcall/          # AST-based log call detector
+│   └── rules/            # individual rules + unit tests
+├── plugin/               # golangci-lint plugin entry point
+├── testdata/src/basic/   # test fixtures
+├── .github/workflows/    # CI/CD
+├── .golangci.yml         # golangci-lint config
+├── .loglint.yml          # loglint config
+└── Makefile
 ```
+
+## CI
+
+Every push and pull request runs:
+
+- `go build ./...`
+- `go test -v -race ./...`
+- `go run ./cmd/loglint/main.go -- ./...`

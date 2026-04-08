@@ -15,20 +15,46 @@ func (r LowercaseRule) Check(call logcall.Call) (analysis.Diagnostic, bool) {
 		return analysis.Diagnostic{}, false
 	}
 	// Важно использовать utf8, т к первый символ может быть многобайтовым
-	firstRune, _ := utf8.DecodeRuneInString(call.MsgLit)
+	firstRune, size := utf8.DecodeRuneInString(call.MsgLit)
 
-	// Если первый символ не буква - правило не применяется
-	if !unicode.IsLetter(firstRune) {
+	if !unicode.IsUpper(firstRune) {
 		return analysis.Diagnostic{}, false
 	}
 
-	//Нарушение: первая буква заглавная
-	if unicode.IsUpper(firstRune) {
-		return analysis.Diagnostic{
-			Pos:     call.Pos,
-			Message: "log message must start with a lowercase letter",
-		}, true
+	// Строим исправленную строку - меняем первую руну на строчную
+	fixed := string(unicode.ToLower(firstRune)) + call.MsgLit[size:]
+
+	// SuggestedFix работает только если у нас есть реальный узел AST
+	// (MsgNode == nil когда IsConcat == true)
+	var fixes []analysis.SuggestedFix
+	if call.MsgNode != nil {
+		fixes = []analysis.SuggestedFix{
+			{
+				Message: "convert first letter to lowercase",
+				TextEdits: []analysis.TextEdit{
+					{
+						// Pos/End указывают на весь строковый литерал включая кавычки
+						Pos:     call.MsgNode.Pos(),
+						End:     call.MsgNode.End(),
+						NewText: []byte("\"" + fixed + "\""),
+					},
+				},
+			},
+		}
 	}
 
-	return analysis.Diagnostic{}, false
+	return analysis.Diagnostic{
+		Pos:            call.Pos,
+		Message:        "log message must start with a lowercase letter",
+		SuggestedFixes: fixes,
+	}, true
+}
+
+// вспомогательная функция для тестов
+func lowercaseFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	r, size := utf8.DecodeRuneInString(s)
+	return string(unicode.ToLower(r)) + s[size:]
 }
